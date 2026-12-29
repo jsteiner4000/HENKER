@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HENKER – Verzerrer für Kick und Rumble</title>
+<meta name="description" content="Verzerrer-Plugin für harte Kicks und Rumble. VST3 und eigenes Programm für Windows. Hier auf der Seite ausprobieren.">
+<meta property="og:title" content="HENKER – Verzerrer für Kick und Rumble">
+<meta property="og:description" content="Dreh auf und hör zu. VST3 und eigenes Programm für Windows.">
+<meta property="og:image" content="https://jsteiner4000.github.io/HENKER/material/vorschau.jpg">
+<meta name="theme-color" content="#101112">
+<link rel="icon" href="material/icon.png">
+<link rel="preload" as="image" href="material/regler.webp">
+<style>
+:root{--grund:#101112;--platte:#181a1b;--kante:#2c2f31;--schrift:#eceef0;--leise:#a3a8ad;--heiss:#ff4a1f;--glut:#ff9a4a;--din:Bahnschrift,"DIN Alternate","Barlow","Roboto Condensed","Arial Narrow",system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark;scroll-behavior:smooth}
+body{background:var(--grund);color:var(--schrift);font:400 1.125rem/1.5 var(--din);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+:focus-visible{outline:3px solid #fff;outline-offset:4px;border-radius:6px}
+.rahmen{width:min(1320px,100% - 2.5rem);margin-inline:auto}
+header{display:flex;justify-content:flex-end;gap:1.75rem;padding:1.25rem 0;font-size:1rem}
+header a,footer a{text-decoration:none;color:var(--leise);padding:.6rem 0}
+header a:hover,footer a:hover{color:#fff;text-decoration:underline;text-underline-offset:.3em}
+
+/* ---- the instrument */
+.geraet{display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);gap:clamp(1.5rem,4vw,4.5rem);align-items:center;padding-block:.5rem clamp(3rem,7vw,6rem)}
+.regler{position:relative;width:100%;max-width:640px;aspect-ratio:1;justify-self:center;touch-action:none;cursor:ns-resize;user-select:none;-webkit-user-select:none;border-radius:50%}
+.regler img{position:absolute;inset:15.5%;width:69%;height:69%;pointer-events:none}
+.regler svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.regler:focus-visible{outline-offset:-6px;border-radius:50%}
+.zahl{font:600 21px var(--din);fill:#6f757a;text-anchor:middle;dominant-baseline:central}
+.zahl.an{fill:#fff}
+h1{font-size:clamp(4.6rem,11.6vw,10.6rem);line-height:.86;font-weight:700;letter-spacing:-.02em;margin-left:-.04em;filter:url(#reissen);color:#f3f4f5}
+.satz{font-size:clamp(1.5rem,2.5vw,2.15rem);line-height:1.2;margin:1.35rem 0 1.6rem;max-width:21ch;text-wrap:balance}
+.schirm{position:relative;height:118px;border-radius:12px;background:#060707;box-shadow:inset 0 0 0 1px var(--kante),inset 0 10px 30px #000}
+.schirm canvas{position:absolute;inset:0;width:100%;height:100%}
+.reihe{display:grid;grid-template-columns:auto repeat(5,1fr);gap:.6rem;margin-top:.7rem}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.taste{min-height:64px;border-radius:10px;background:linear-gradient(#232628,#17191a);box-shadow:inset 0 1px 0 #ffffff24,inset 0 0 0 1px #ffffff12,0 3px 0 #050505;font-weight:700;font-size:1.35rem;line-height:1.05;padding:.4rem;transition:background-color .15s,box-shadow .15s,color .15s}
+.taste small{display:block;font-size:.8rem;font-weight:400;margin-top:.25rem;color:var(--leise)}
+.taste:hover{background:linear-gradient(#2d3133,#1d2021)}
+.taste:active{transform:translateY(2px);box-shadow:inset 0 0 0 1px #ffffff12,0 1px 0 #050505}
+.taste[aria-pressed=true]{background:linear-gradient(#ff5a2c,#d9330c);color:#180400;box-shadow:inset 0 1px 0 #ffffff80,0 3px 0 #050505,0 0 26px #ff4a1f70}
+.taste[aria-pressed=true] small{color:#180400}
+.spiel{display:flex;align-items:center;gap:.6rem;padding-inline:1.1rem;font-size:1.1rem}
+.spiel svg{width:20px;height:20px;fill:currentColor;flex:none}
+.hinweis{font-size:1rem;color:var(--leise);margin-top:.8rem}
+.laden{display:inline-flex;align-items:center;gap:.8rem;background:var(--heiss);color:#160300;text-decoration:none;font-weight:700;font-size:1.3rem;min-height:60px;padding:.6rem 1.5rem;border-radius:10px;transition:background-color .15s}
+.laden:hover{background:#ff6d45}
+.laden svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.holen{display:flex;flex-wrap:wrap;align-items:center;gap:.7rem 1.4rem;margin-top:1.5rem}
+.holen span{color:var(--leise);font-size:1rem;line-height:1.35}
+
+/* ---- the plugin and what is on it */
+.platte{background:var(--platte);border-block:1px solid var(--kante);padding-block:clamp(3rem,7vw,6.5rem)}
+.platte img{display:block;width:100%;height:auto;border-radius:10px;box-shadow:0 40px 80px -30px #000}
+h2{font-size:clamp(2.2rem,5vw,4.2rem);line-height:1;letter-spacing:-.015em;font-weight:700;text-wrap:balance}
+.blatt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:2rem clamp(2rem,6vw,6rem);margin-top:clamp(2.5rem,5vw,4.5rem)}
+dl{border-top:2px solid var(--schrift)}
+dl div{display:grid;grid-template-columns:9.5rem 1fr;gap:1rem;padding:.95rem 0;border-bottom:1px solid #3a3e41}
+dt{font-weight:700;letter-spacing:.02em}
+dd{color:#c9cdd1}
+
+.ende{padding-block:clamp(3.5rem,8vw,7rem)}
+.ende ol{padding:0;list-style:none;counter-reset:s;display:grid;gap:.9rem;margin:1.8rem 0 2.2rem;max-width:62ch}
+.ende li{counter-increment:s;display:grid;grid-template-columns:2.2rem 1fr}
+.ende li::before{content:counter(s);font-weight:700;color:var(--glut)}
+.ende b{font-weight:600;color:#fff}
+.ende li{color:#c9cdd1}
+footer{border-top:1px solid var(--kante);padding-block:1.6rem 2.6rem;color:var(--leise);font-size:1rem;display:flex;flex-wrap:wrap;gap:.4rem 2rem;justify-content:space-between}
+footer p{max-width:70ch}
+
+@media (max-width:900px){
+ header{padding:.6rem 0}
+ .geraet{grid-template-columns:1fr;gap:1.2rem}
+ .kopf{display:contents}
+ h1{order:-3;font-size:clamp(4rem,23.5vw,9rem)}
+ .satz{order:-2;margin:.2rem 0 0}
+ .regler{width:min(84vw,430px)}
+ .blatt{grid-template-columns:1fr}
+}
+@media (max-width:560px){
+ .reihe{grid-template-columns:repeat(5,1fr)}
+ .spiel{grid-column:1/-1;justify-content:center}
+ .laden{width:100%;justify-content:center}
+ dl div{grid-template-columns:1fr;gap:.1rem}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="reissen" x="-5%" y="-12%" width="110%" height="124%"><feTurbulence type="fractalNoise" baseFrequency=".006 .19" numOctaves="2" seed="4"/><feDisplacementMap id="riss" in="SourceGraphic" scale="0" xChannelSelector="R" yChannelSelector="B"/></filter></svg>
+
+<div class="rahmen">
+<header><a href="https://jsteiner4000.github.io/STATTA/">STATTA, das Fill-Plugin</a><a href="https://github.com/jsteiner4000/HENKER">GitHub</a></header>
+<main class="geraet">
+ <div class="regler" id="regler" role="slider" tabindex="0" aria-label="Drive" aria-valuemin="0" aria-valuemax="10" aria-valuenow="3">
+  <svg viewBox="-320 -320 640 640" aria-hidden="true">
+   <defs><filter id="glimmen" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+   <path id="bahn" fill="none" stroke="#45210f" stroke-width="4"/>
+   <path id="schein" fill="none" stroke="#ff4a1f" stroke-width="13" filter="url(#glimmen)"/>
+   <path id="bogen" fill="none" stroke="#ff7a3d" stroke-width="6" stroke-linecap="round"/>
+   <g id="skala"></g>
+  </svg>
+  <img src="material/regler.webp" alt="" width="700" height="700">
+  <svg viewBox="-320 -320 640 640" aria-hidden="true"><rect id="zeiger" x="-5" y="-160" width="10" height="76" rx="5" fill="#fff"/></svg>
+ </div>
+ <div class="kopf">
+  <h1 id="name">HENKER</h1>
+  <p class="satz">Verzerrer für Kick und Rumble. Dreh auf und hör zu.</p>
+  <div>
+   <div class="schirm"><canvas id="welle" role="img" aria-label="Wellenform einer Kick, je nach Drive sauber oder zerrissen"></canvas></div>
+   <div class="reihe">
+    <button class="taste spiel" id="spiel" type="button" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><path id="zeichen" d="M4 2l14 8-14 8z"/></svg><span id="wort">Anhören</span></button>
+    <button class="taste" type="button" data-art="0" aria-pressed="false">A<small>glatt</small></button>
+    <button class="taste" type="button" data-art="1" aria-pressed="true">E<small>fett</small></button>
+    <button class="taste" type="button" data-art="2" aria-pressed="false">N<small>bissig</small></button>
+    <button class="taste" type="button" data-art="3" aria-pressed="false">T<small>warm</small></button>
+    <button class="taste" type="button" data-art="4" aria-pressed="false">P<small>brutal</small></button>
+   </div>
+   <p class="hinweis" id="hinweis" aria-live="polite">Kick und Rumble liefen durch das echte Plugin. Nur die Hats sind trocken.</p>
+   <div class="holen"><a class="laden" href="https://github.com/jsteiner4000/HENKER/raw/main/HENKER%20Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Für Windows laden</a><span>Kostenlos, 13 MB<br>VST3 und eigenes Programm</span></div>
+  </div>
+ </div>
+</main>
+</div>
+
+<section class="platte">
+ <div class="rahmen">
+  <img src="material/plugin.webp" srcset="material/plugin-klein.webp 960w, material/plugin.webp 1920w" sizes="(max-width:1360px) 94vw, 1320px" width="1920" height="1080" loading="lazy" alt="Die Oberfläche von HENKER: großer Drive-Regler, Zeigerinstrument, fünf Charakter-Tasten, darunter Low Cut, Tone, High Cut, Mix und Output">
+  <div class="blatt">
+   <h2>Warm bis kaputt. Der Bass bleibt stehen.</h2>
+   <dl>
+    <div><dt>A E N T P</dt><dd>Fünf Charaktere, von glatt bis brutal.</dd></div>
+    <div><dt>PUNISH</dt><dd>Noch mal 20 dB obendrauf.</dd></div>
+    <div><dt>THUMP</dt><dd>Räumt unten auf und hebt den Bass direkt darüber an.</dd></div>
+    <div><dt>AUTO</dt><dd>Hält die Lautstärke ungefähr gleich. Du hörst den Klang, nicht den Pegel.</dd></div>
+    <div><dt>65 Vorlagen</dt><dd>Kick, Rumble, Drums, Synths, Vocals. Laden, drehen, fertig.</dd></div>
+   </dl>
+  </div>
+ </div>
+</section>
+
+<section class="ende rahmen">
+ <h2>In einer Minute drin.</h2>
+ <ol>
+  <li><span>FL Studio schließen und <b>HENKER Setup.exe</b> starten.</span></li>
+  <li><span>Windows warnt, weil das Setup nicht signiert ist: <b>Weitere Informationen</b>, dann <b>Trotzdem ausführen</b>.</span></li>
+  <li><span>In FL Studio: <b>Options &gt; Manage plugins &gt; Find installed plugins</b>.</span></li>
+ </ol>
+ <div class="holen"><a class="laden" href="https://github.com/jsteiner4000/HENKER/raw/main/HENKER%20Setup.exe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>Für Windows laden</a><span>Windows 10 und 11, 64 Bit</span></div>
+</section>
+
+<footer class="rahmen"><p>Alle Rechte vorbehalten, kein Open Source. Gebaut mit JUCE. VST ist eine eingetragene Marke der Steinberg Media Technologies GmbH.</p><a href="https://github.com/jsteiner4000/HENKER#fremde-bausteine">Lizenztexte</a></footer>
+
+<script>
+const DATA = {"peaks":["WuJMq1DaTZ992Ux5VdZMzU2hpdRMq02Ym9JMwUxVVcyfz0ydTFRVwL3NVbtMVE5pasS8ymm7TGhNUlKPkca1x3C0TW5NUFBkZaqrw63DcqxOcU5QUFdXhYa3uMCnvnWmUHRQUFBUVGhpmpu5ubyhuXegU3ZRU1FUVF1dgYKoqLiyuJuyd5pWdlJWUlRVW1t0dZmasbG1p7SOp2+NV25UV1RWVlpaamuQkK+wubO5nLN7nF57VV1UVVVYWGNkfn+Wl6WlqqaqmqaFmmeEWGdXWFhdXWlpeXmIiZaWm5abipZ/iX6AgIqKjXuMYXtZYVlaW2Rkfn6VlaKiqKepm6eJm3WJYHRaYFpbXGBga2t9fY+Pmpqcl5yPlo2PjY6KjoGKbYFbbFhbWFpaZGWCgp+gr6uvnauNnYGNe4F2enF2Y3FdY1xdXWFhbW2EhJucq6uwr7Chr4ahZ4VaZ1laWVtbX2BoaXp7j5Cfn6amp6KnlaGDlW6CYG1dYF1eXmFhamp8fI+PnZ2ioKKYoIqYeopweW5wbnBvcGtvaGtoaGhubnx9kJCfoKWkpZ2kjp15jWh4YmhiY2NlZWdnaWp0dIWFlpahoaWjpZujjpt7jmd7X2dfYGBlZW5ueHmDg4uLjIuLi5CQl5eak5qDk2+CZm9lZmZsbHR0eXl8fIGBiImRkZSSlIuSgot5gnN5cHNwcXF2dnx8gICDg4SEhYWHh4mJioiKhIh/hHl/cHlqcGlqanFxfn+NjZiYnZqdkZqDkXSDaXRlaWVnZ3BwfX6Hh4uLjIiLhIiChIGC","YrFho2GrYZp+q2F6ZKtgqGKdn6pgomKVmKpgpmFkZKqdqV+bYWRkqaWpYKVfYmJqa6mkqWykX2thZGSPkKmjp3OjX3FhY2NoaKWmqaGmdaFfdGFjY2VlhIWopaigpXigX3dgYmJkZGlpm5yopKeepHmdYHhgYmJkZGZmf4ClpaeipZuieJpgd2BiYmRkZWVwcZqbp6SmoKSQoG6PYW1hY2NkZGVlaWmPkKelp6Klm6J8m2F8YWJiY2NlZWdne3yYmKSjpKGjmqGGmmSFYWNiY2NlZWhodHWIiJmZnpmei5l9inx/f4yMkHmPZHhjZGNlZWdneXmVlqKio6GjmqGJmnGIYnBiY2NkZGZmaWl4eI6PnJyemJ2PmI6Pjo+Lj3+LZn9jZmNjY2RkZmZ8fJ6fpqKlm6KMm3+Md39yd2tyZmtlZmVmZmdnamp/gJ2dpqSmoqSdooadY4VhY2JkZGVlZ2dpaXR1jo+hoaOio5+ilp+ClWiBY2hkZGRlZmdnaWl2do+PoKCin6KZn4mZdolqdWlqaWtra2prampqa2tsbHd4kpKio6SipJ6ijp51jmZ1ZmZmaGhpaWpqa2tvb4KCmZmjo6SipJyhj5t5jmV4ZWVlZ2doaGtrc3OAgIqKjIuMjJKTmpqclZyBlWmAZ2lnaGhqam5udHR4eH5+iYmUlJiVmIyVgIx0gG10bG1sbm5xcXh4fn+CgoSEhoaIiIuMjYqNhYp+hXV+bXRsbWxsbG9ve3yPkJ2doJ6gk56Ck2+CaW9paWlra21teXqGh42NjYmNhImAhH+A","ZJ1lmGaZZpV9mWZ5aJlmmGeXl5pmlmiUlppml2dqapqWmWaVaGpqmpeaZpdmaWlsbJuXmm2XZmxpa2uQkpuXmXWXZnNoampsbJuYm5aYeJZmd2hqamxshoebmJqWl3yWZntoampra21tm5mbl5mWl36WZ31oampra2xsgIGbmJuXmJWXfZVnfGhqamtrbGxwcJuZm5eZlpeTlm+TZ25oampra2xsbW2VlpyYmpeYlZeClWeBZ2pqa2tsbG1te3ybmpuYmpaYlZaOlWaOZmlpampra2xscnKOj5qYmpeYk5eCk4CFhZWUlnuUZnlnaGhpaWpqdneYmJmWmJWWk5SPk3CPZW9naGhpaWpqa2x1dZaWmZeZlpeUlpOUk5ORk4aRZYVlZmZnZ2hoamp6epmWmZWWk5WQk4SQeIRveGhvaGlpaWlqamtrbGx/gJuYm5eYlZeUlYyUZoxmaGhpaWtrbGxtbXFxlZabmJqXmJaXlJaJlGeIZmhpampra2xsbW1yc5eXm5ial5iVl5GVd5FodmlqamxsbW1tbW5ubm5vb3NznJyempyYmZeYlJd2lGh2aWtrbGxtbW5ub29wcIOEnpuemZuYmZeYlJd7lGh6aWpqa2ttbW5ucHCBgZOTlpSVlZmXmZaXlZaGlWeGZ2lpampsbG1tb29yc319kpKbmZuXmZSXg5Rtg2pta2xsbW1ubnJyfX2EhImJjY2SkpaWlpKWipJ8imx8a2xrbGxsbG1tdHWXl5uYmpeYlZeGlWmGaGpqa2tsbG1tc3OJipSUlZCVh5CAh32A","ZJZllGaVZpN9lWd4aZZnlGiVk5Znk2mTlJdnlGhra5eTlmeTaWtrl5SXZ5RoampsbZiUlm2UZ2tqbGyRk5iUlnWUaHNqbGxtbZiVmJSVeZRod2psbG1th4iYlZeUlX2UaHxqbGxtbW5umZaZlZaTlX+TaH5pa2ttbW5ugYKZlpiUlpOUf5Nofmlra21tbm5wcJmWmZWWlJWSlG6SaG1qbGxtbW5ub2+Xl5mVl5SVk5SFk2iEaWtrbGxtbW5ue3yZl5mVl5SVk5SQk2eQaGpqbGxtbW5ucHGUlJiVl5SVk5SIk4SMjJKRkn+RZX1naWlqamtsdHWWlJaTlJKTkZKPkW+PZm5oaWlra2xsbW1yc5eVl5SVk5SSk5GSkZGQkY2QZIxlZ2dpaWpqa2t6e5aUlpKUkZKQkYmQeohsemhsaWpqa2tsbG1tbm5/gJiVmJSVk5SSk4+SZ45nampra2xsbW1ubnBwmJeZlZeUlZOUkpOOkmeNZ2pqa2tsbG1tbm5xcZmXmZWXlJWTlJKTeJJod2lra2xsbW1ubm9vb29wcHFym5mbl5mWl5WWk5V3k2l2amxsbW1ubm9vcHBxcYWGm5ialpiVlpSVk5R9k2l8amxsbW1ubm9vcHCCg5iXmJaXlZaUlZOUkpONkmeMZ2pqa2tsbG1tbm5wcHx9mZeZlpeUlpOUjJNpi2lra2xsbW1ubm9wfH2MjJWVl5aXlZaTlZOTkZOAkWiAaGpqa2tsbG1tcHCYlpiUlpOUkpOMkmeLZ2pqa2tsbG1tcHCQkJeVlpSVj5SFj4CF","ZJRmlGeUZ5N9lWd4aZVnk2iVk5Znk2mTk5Znk2hra5aTlWiSaWtrl5SWaJNoa2ttbZeUlm2UaGtqbGySk5eTlXWTaHNqbGxtbZiVl5OVeZNod2psbG1th4iYlJaTlH2TaHxqbGxtbW5umJaYlJaTlICTaH9qbGxtbW5ugYKYlZeUlZOUf5NofmpsbG1tbm5wcJiWmJSWk5SSk26SaG1qbGxtbW5ub2+Xl5mVl5SVk5SFk2iFaWtrbW1ubm9ve3yYlpiUlpOUk5ORk2iQaGprbGxtbW5ucHCVlZiVlpSVk5SKkoaOjpKQkYKQZX9naWlra2xsdHWWlJaSlJGSkZGPkG6PZm1oampra2xsbW1ycpeVl5OVkpORkpGRkJGPkI6PZI1laGhpaWtrbGx6e5aTlZKTkZKQkYqQeopremhraWpqa2tsbG1tbm6AgZiVl5SVk5SSk4+SZ49nampra21tbW1ubnBwmJaYlZaUlZOUkpOOkmeOZ2pqbGxtbW1ubm5wcZiWmJWWlJWTlJKTeJFod2lra2xsbW1ubm9vcHBwcHFxm5iblpiVlpSVk5R3k2l2a21tbm5vb29vcHBxcYWGm5ealpeVlpSVk5R+k2l9amxsbW1ubm9vcHCDhJiXmJWXlJWTlJOTkpKOkmeOaGpqbGxtbW5ubm5vcHt8mZaZlZaUlZOUjpNpjmlra2xsbW1ubm9vfHyRkZeWl5SWk5SSk5KSkZKEkWeEaGpqa2tsbG1tb2+YlZeUlZKTkpKNkmeNZ2pqa2tsbG1tb2+SkpeUlpOUkZOJkYKJ","Wro3pkS2NJ2HszOCQ7IzsTKeoLExqDGZm7E2rzFHSq+msTOlMUhKrK2xZa4xYzFucK6vsYGvM38xPkCWl7GvsomvPogzPTVsbaiosq6yjK1NizZMNlJTj5CurrKsspCsWY87WDpFRnJzoKGvsLGqsZGqY5BEYkBERGBhjIyoqLCvsKevj6dnjkpnRElFWlp+f5+frKyuqq6fqoWeZYVOZEhNSFNUcnKWl6qrsK6wpq6RpnGQVXFGVUZOTmhph4ecnKamqaipo6iVonqVXnpUXlRcXW9vgIGPj5qan52flJyLlIqLi5GRlIeTa4dSakxSTmJjgYGWl6ChpaWmoKWUoIKUaoJYaVNXVF1dbW2AgJGRmpqdm52Vm5SVk5SRk4qRd4pbd0VaQkZGX2CCg52dqKipoaeXoYyWhYyAhXmAaXlYaVJYUllZbGyEhZmapaapqaqkqpKkdJJcc1BbTlBPWFhnaHx8kZGenqSkpaOlnKOOnHmOZnlaZVdaV1xdamp9fpCQnJyhoaKcoZKchJJ5g3V5dXV0dW90am9oamhubn19j4+dnaKiop+ilJ+ClG+BZG9iZGJjY2RkZ2dzdISFlJSenqKio52ilJ2ElG+EX25bXltiYm1teHmDhIuLjY2NjZGRl5ealpqJlnaJaXZmaGZsbHR0enp9fYGCiYmQkJSUlY6Tho59hnZ9cnZycnJ2d3x8gYGDg4WFhoaIiIqKi4qLh4qCh3yCc3xqc2dqaG9vfH2Li5WVm5qclJqIk3mHa3lja2JjY25ue3yFhouLjIqMhomDhoKD","VpxVmFSZU5WKmFOEU5dTl1KVlZdTl1KTlJhTmFNTU5iXmFOXU1NTmZmZXplUXFRqbZqamoGaVH9UVVWUlZubm4ubVYlVVVVmaJubnJycjpxWjVZWVldXkZGdnZ2cnZGcV5FWV1ZXV29wm5uenp6dnpOcXZJWXFZXV1pbjo+enp+en5yekpxjkldiV1dXWVl/gJycn5+fnp+bnoqaYYlXYFdXV1hYcHGYmZ+foJ+gnZ+VnXKUV3FXV1dYWGVmi4ycnJ+fn56fnJ6XnH6XW35XWldZWm9vhYaUlZubnJucl5uRl4+QkJSUlYyVaoxValRVVV5fhYWXl5ubm5ubmZuVmYeVaodVaVVVVVlZbG2FhZWVmpqamZqWmZWWlZWTlY6Te45XelNXU1RUW1uGh5mZnJucmpuWmpCWipCFin2FaH1VaFRVVVdXa2uJiZmZnJydnJyanJSaeJRZd1VYVVVVV1dmZoCBlZWcnJ2dnZydmZyTmX+SZX5YZVZYV1paamqCg5WVnJydnJ2anJWaipV+inl9eXl3eXB2aXBmaWZub4GClJSam5ybnJqblpqIlXGHY3FgY2BiYmJiZmZ1doqKmJicnJybnJqblpqKlnGKXHBYXFhgYG5ufH2JipGRkpKSkpWVmJiYlpiOlnmOaHlkZ2RsbHZ2fX2BgYaGjY2Tk5WVlpGVipGBiniBc3hycnJ4eH9/hISHh4iIiYmLi42NjoyOiYyFiX2Ecn1mcmNmY2xtfn6NjpWVl5eXk5eLk3qKaXpeaV1eXmxsfX2JiY6Oj42PiY2GiYWG","YJJjkWOQY4+Nj2KIY49ij2OPj5BjkGSPkJBkkGRkZJGRkWWRZGVlkZGSZZJlZWVlZZKSknqSZXZlZmaSkpOTk4uTZolmZmZnZ5OTlJOUj5NmjmZmZmdnkJGUlJSUlJGUZ5BmZ2ZnZ2holJSVlZWUlZKUZ5FnZ2dnZ2hojY6VlZaVlZSVkZRnkWdnZ2dnaGhvcZWVlpWWlZWUlYiUZ4dnZ2dnZ2hoaWmVlZaWlpWWlZWTlWeTZ2dnZ2doaGlpiImWlpaWlpWWlJWTlHKTZnBmZ2dnZ2hofX6UlJaVlpWVlJWRlJCRkJKRko2RZI1kZGRlZWVlgYKTk5OTk5OTkpORkoiRZIhkZGRlZWVlZmaAgZOTlJSUk5STk5KSkZKQkY+Qc49jcmNjY2RkZWWFhpOTk5OTkpORkpCRjJCGjHiGY3hjY2NkZGVlZmaJipSUlJSUk5SSk5GSbJFkamRlZWVlZmZnZ3d4lJSVlZWUlZSUk5SRk3mRZXhlZWVmZmdnaGh8fZSUlpWWlZWUlZOUjZN3jW93b29rb2drZ2dnaGhpaX9/lpaXl5eWl5WWlJWNlGiNZ2dnZ2doaGlpaWlra46Pl5eYl5iWl5WWlJWQlGiPZ2hnZ2doaGlpdneOjpWVlZWVlZWVlZSVk5SRk3SRZXNlZmZmZmxtenqCgouLkpKUlJSTlJKTj5KEj3SEaXNoaWlzc4GBiYmNjY6Oj4+QkJCQkI+Qjo+JjX6JaX5jaGNkZGVlfn6RkZKSk5KSkZKOkXmOZHlkZGRlZWVmfX2OjpGRkpGSjpCLjomL","ZZBmkmaPaZGOj2WHaZBmj2mRjo9oj2mQj49oj2pqapCQkGmQamtqkJCQapBra2tra5GRkWqRa2xra2uRkZGRkYmRa4Bra2tsbJGSkpKSkJJrj2tra2xskZGSkpKSkpGSbJFrbGxsbG1tkpKTkpOSkpGSbJFsbGxsbG1ti46Tk5OTk5KTkZJskWtsbGxsbGxtbZOTk5OTkpOSknmSa3Vra2tsbG1tbW2Tk5STlJOTkpOSkmySbGxsbGxsbG1tcnaUlJSTlJOTkpORkmyRa2xra2tsbG1tbW2Tk5OTk5OTkpORkpCRkJCPkI6PaY5paWlqampqa2uRkZGRkZCRkJCPkIePaYVpaWlqampqa2tsbJKSkpKSkZKRkZCRj5CPj46PaY5oaWhpaWlpamp0eZGRkZGRkJGQkI+QjY+AjWiAaGhoaWlqampqa2uFh5KSkpKSkZKQkZCQapBqampqamtra2tsbG1tk5OTk5OSk5KSkZKQkWuQamtqampra2xsbGxtbZOTk5OTk5OSk5GSj5Frjmtra2trbGxsbG1tbm5vb29vlZWVlZWUlZSUk5SQk2yPbGxsbW1tbW5ubm5vb46PlZWWlZWUlZSUk5SRk2yRbGxsbGxtbW5ubm6OjpSUlZSUk5STk5KTkZKQkWuQamtqa2tra2xsbW1uboiJlJSUk5STk5KTkZJ6kWt5a2trbGxsbG5vi4uRkZKSkpKSkpKRkpCRj5CNj2+NaW5paWlqamtrbGyRkZKRkpGRkJGQkGqQampqampqamtrbGyRkZKSkpGSkJGPkI2P","Z5BnkmiPapOOkGeEapNoj2uSj49okGuTj5BqkGxsa5SQkGmQbGxrlJCQaJFsbWxsbJSRkWmRbG1sbG2TkZGRkXqRam1tbW1tbZORkpGSkZFqkW1tbW1tk5GSkpKSkpGSapFtbW1tbW5uk5KSkpKSkpGSapFtbW1tbW5udomTk5OSk5KSkZJskW1tbW1tbm5ubpOTk5OTkpORkmuRbW1sbW1tbW5ubm6Tk5OTk5OTkpORkmyRbW1tbW1tbW5ub2+Tk5OTk5KTkpKRkmuRbG1sbGxtbW5ubm6Tk5OTk5KTkpKRkpCRkJCPkI+Pao5qampra2trbGyRkZGRkZCRkJCPkHGPamtqampra2trbGxtbZGRkpGSkZGQkZCQj5CPj46PaY5pamlqampqa2tsbJCQkZCRkJCPkI+Pjo9qjmpqampqampra2xsbW1tbpKSkpKSkZKRkZCRapBrbGtra2xsbW1tbW5uk5OTk5OSk5KSkZKQkWuQbGxsbGxsbG1tbm5ubpOTk5OTkpOSkpGSkJFskGxsbGxsbW1ubm5ub29wcHBwlZWVlZWUlZOUk5ORk22RbW1tbm5ubm9vcHBwcIGKlZWVlZWUlZOUk5OSk22SbW1tbW1ubm9vb2+FipSUlJSUk5STk5KTkZKQkWuQbGxsbGxsbW1tbm5vb29wlJSUk5STk5KTkZJtkW1tbW1tbW1ubm5veXuTk5STlJOTkpORkpGRkJGPkGuPa2tra2tsbGxsbW2SkpKSkpGSkZGQkWuQa2xra2tsbG1tbW2SkpKSkpKSkZKQkY+Q","WMgttUHUN6aM2DuGPtk72Tuprtk7xzucodk71To9PdO72Di5ODs8y8zWVdI2UjdaXc3O1XTRNHI0NzeQktDO033NM3syNDRVV7S10cjSgcc2fzE2Mjo7g4TDw8/Cz4XBQIQwPzA0NF1eoKHHx828zIe7S4YwSzAzM0lJf4Czs8jIyrTIhrRShTNRMTIyQ0NvcKChv8DHv8ejvnqjUXk3UDM2ND4+YWKTlLy8ysrMt8qMtmGMQGEzQDM6OldYfn6en7Ozu7q7rrmVrm+VTG5BTEFKS2Fhd3iMjJ6epqOmlaOIlYWIh5GRlYOUYIJCXztBPVVWe3yamqystbW3rLaYrH2XX3xJXkRJRU9QY2N7e5KToaGmoqaZopeZl5eTl4mTcYlPcTVOMzc4VFR+f6amu7u9sLucr4ycgox7gnN7YHNLYEVLRU1NY2SCgqChtbW+vsC2wJa1bZVPbEFPP0FBS0tdXnd3kpOnp7KytbK1pbGPpXOOW3NNW0pNSlFRYWF5eZKSpKStra6mrZalgZVzgW9zb29tb2htYmhfYmBnZ3l6kZKkpa2tr6qvmqqAmWh/W2hYW1haW1tbX2BuboODmZmnp66usKivmqiDmWiCVWhQVVBZWWZndHWCgoyMj46Pj5SVnZ2inKKKnHKKYnJeYV9mZm9vd3d7e4CBiYqTlJmYmZGYhpF8hnN8bnNtbm5zc3p7gICDg4WFhoaIiYuLjYuNh4uCh3qCcHplb2JlYmpre3uNjZqaoqKjmaKJmXeJZnZdZltdXGlpenqGho2NjouOh4uEh4KE","Za5lr2qzaauNtGmFabRptGisrrNnsmehprFmsWZmZq+vsGSvZGRkrq6vZK9iZGJjY62trWutYGlgYWGPkaysrHasX3RfX19gYKmpq6ureqtdeF1eXl9fe32qqqqpqn+pXH1bXFxdXV5enZ6pqaqoqoGoW4BaW1tcXF1ddHWnp6mpqaepf6ZafllaWltbXV1hYZycqKipqKmgqG+fWW5YWVlbW11dXl6MjaioqqqqqKqHqFuGWltaW1tdXV5ecHGZmqenqKeopKeSpGGRV2BXWFhaWltbamqEhZuboZ+hkp+Bkn6BgY6Ok3ySVHtTVlZbW11dcHCXmKWlp6enpaeWpHWWWHVXWFhaWlxcXV1wcY6Pn5+joKOYoJWYlpaSloWSZoVUZVRZWV1dX190daKjqqqqp6qbp4ibe4hze2lzV2lXWFhbW11dX195ep+fqamrq6upq5epY5ZbYltbW11dXl5gYGtsjo+lpampqaipo6iNo2qNWGlYWVlbW11dXl5ub4+Po6OnpqejppWjfJVqe2VqZGVjZV1jWl1aW1tfX3NzkpOlpampqqiqnqh+nWB9W2BbW1tcXF5eX19mZoCBnJyoqKqqq6irnqiCnmCCW2BbXFxeXmFhbm6AgI2NkJCRkZiYoKCjn6OLn2yLWmxZWlpdXmhocnJ4eH9/i4uXl52cnZWch5V5h255Z25mZ2dubnh4f3+Dg4aGiIiKio6OkI6QiY6CiXiCandcaVtcXGNkeXmQkZ+fpaWmn6WMnnSMX3NbX1tdXWNjd3iIiJCQko6SiY6EiYKE","baNto2+lbqOTpW6FbqRupG2jo6Nto2yhoqNso2tsa6GhomuiamtqoKChaqFpamlpaaCgoGqgaGpoaGibnJ+fn3OfZ25nZ2doaJ6en56fe55meGZmZmdnfYCenp6enoWeZYJlZWVmZmdnnZ2enp6dnomdZIdkZGRlZWZmbnCdnp6dnpydhpxkhGNkZGVlZmZmZ52dnp2enZ2cnWicY2djY2NkZWZmZ2eXmJ6enp6enZ6TnWSRZGRkZGRmZmdnaGidnZ6dnp2dm52Zm2OZYmNiY2NkZGVlZmaJipycnJucmZuEmX6DhJWVlnuVXnpeYGBjY2RkZWabm5ycnJucm5uZmm6ZYWxhYWFjY2RkZWVmZpaXnJycm5yZm5iZl5iVl4uVXotdXl5hYWNjZWVnaJycnZydm5yam5CaeZBpeGBoYGBgYWFkZGVlZmZucJ2dnp6enp6dnpudZJtkZGRkZGVlZmZnZ2holpefnp+enp2enJ2XnGOWYmNiY2NkZGVlZmZnZ5aXnp6enZ6cnZqceJpid2JiYmJiY2NjY2VlZmZnZ2homZqfn6CgoKCgnqB6nmV5ZWVlZmZnZ2hoaWlpaXd4n5+goKGhoaChnqCCnmWBZWVlZmZnZ2hoaWl3d5GRl5aXl5ycnJycm5yQm2OQYmNiY2NkZGVlZmZoaHR1jY2bm5ycnJqciZptiWJtYmJiY2NkZGpqeHiAgIWFioqPj5WVlpSWjpR/jWt/X2tgY2NnZ2lpbGyYmKCgoaGhoKGToGiTZmhmZ2doaGlpa2uHh5eXmZSZiZSBiX2B","apxqm2ucapuZnGqIapxqnGqbm5xqnGqamptqm2lqaZubm2mbaWlpm5ubaZtoaWhpaZubm2mbaGloaGiZmZubm3CbaGtnaGhoaJqam5qbhZpnfGdnZ2hoiI+ampuam5aaZ5NmZ2dnZ2hompqbmpuampiaZpdmZmZnZ2hoamybm5uam5mal5lmlWZmZmdnZ2doaJqam5qbmpqZmmeZZWdlZWVmZmdnaGiampubm5qbmpqYmmaYZmZmZmZnZ2hoaWmbm5ubm5qbmZqYmWWYZWVlZWVmZmdnaGiYmZqampmamJmUmIyUlJWUlYeUYYRhYmJkZGVlZmaYmJiYmJeYl5eWl2eWYmViY2NkZGVlZmZnZ5mZmZmZmJmXmJaXlZaUlZOUYZNgYWBiYmRkZWVmZpiYmJiYl5iWl5WWgpVigWJiYmJiY2NlZWZmZ2doaZqampqampqZmpiZZphlZmVlZWZmZ2doaGlpm5ubm5uam5mamJmXmGWXZGVkZWVmZmdnaGhpaZqam5ubmpuZmpiZe5hkeWRkZGVlZWVmZmdnaGlqampqnJydnZ2dnZydm5x7m2d4Z2dnaGhoaGlpampra29xnZ2enZ6dnZydm5yOm2eLZ2dnaGhoaGlpampvcJycnJucmpuZmpmZmJmXmGSXZGRkZWVmZmZmZ2doaGpqmJmbmpuampmalZlllWRlZGVlZWVmZmdnbW6BgY2NlZWYmJiXmJaXlZaClWKBYWJiZWVoaGlpamqbnJycnZydm5yam2iaZ2hnZ2dpaWlqamqQkZycnJuclJuDlHqC","aJhnlmeXZ5aWl2eJZ5dnmGaXl5hnmGeXl5homGdnZ5iYmGeYZ2dnmJiYaJhnaGdnZ5iYmGiYZ2hnZ2eXl5mYmXGYZ2tnZ2doaJiYmZmZlJlniGdnZ2dnlZeZmZmZmZiZZ5hmZ2dnZ2homZmZmZmYmZiYZphmZmZnZ2hoaWuampqZmpiZl5hml2ZmZmdnaGhoaJmZmpmamZmYmWeYZmdmZmZnZ2hoaWmZmZqampmamZmYmWaYZmZmZ2dnZ2hoaWmampqampmamJmXmGaXZWZlZmZnZ2dnaGiZmZqampmamJmXmJaXlZaUlZOUYpJiY2NkZGVlZmaXl5eXl5aXlZaVlWWUY2RjY2NkZGVlZmZnZ5iYmJiYl5iWl5WWlJWUlJOUYpNhYmFiYmRkZWVmZpeXl5eXlpeVlpSVk5RikmJiYmNjZGRlZWZmZ2doaJmZmZmZmJmXmJaXZZZlZWVlZWZmZ2doaGlpmpqampqZmpiZl5iWl2WWZWVlZWVmZmdnaGhpaZqampqamZqYmZeYipdlhmVlZWZmZmZnZ2hoaWlqamtrnJycnJycnJucmpuGmmd/Z2dnaGhpaWpqampra2xtnZ2dnJ2cnJucmZuYmWeYZ2dnaGhoaGlpamprbJycnJucmpuZmpiZl5iWl2WWZWVlZWVmZmdnaGhpaWlpmpqbmpuZmpmZl5lml2ZmZWZmZ2dnZ2hoaWmOj5qampmamJmXmJaXlZaQlWOQY2NjZWVnZ2hoaWmampqampqamZqYmWeYZmdmZmZnZ2hoaWmZmpqampmamJmTmICT","WKcIm0GeDJmJoA+ERKIUohKfoKUVohWen6cypxhMT6mlqSilHE5Qq6usaKshZiJ4eq2srYasLIQnQ0Shoq+tr46tPY0tPDR1d62tsK2vka1MkDNLNFdYmpuvr7Csr5OsWZM6WDpJSXt8qKivrq+qrpSqYpNDYkBFRWZmlZWrrK6srqeskadmkUhmQ0hGXl6GhqWlrKysqaygqYegZIZMY0dMSFZXeHidnqurrKqspaqSpXCSU3BFU0VQUG1tjo6hoaenqKeooqeXonqWXHlTXFNeXnNzhoaUlJ6eoJ6glp6NlouNjJOTlYiUaodQaUtPTmVlhoaamqGho6KjnqKUnoGUaIFWaFJVU15ecHCEhZWVnJyem52Wm5SWlJSRlIqRdopYdkJYQEVGYmOHiJ+fpaSln6SWn4yWhYyAhXmAaHlWaFFWUlpab3CJipydpKSlpKWgpJGgcpFZcU1YTE9PWVpra4GBlZagoKOjo6Gjm6GOm3iNZHhYZFZYVl1ebW2CgpSVnp6hoKGcoJKchJJ4g3V4dXZ0dnB0anBoamlwcICBk5OenqCgoJ2glJ2Bk22BY21hY2FkZGVlaWl2d4iIl5efn6GgoZyglJyDk22DXGxZXFpiYm9ve3yHh46Oj4+Pj5OTmJialpqJlXWIZ3VkZ2VsbHV1fHx/f4SEi4uSkpWUlY6Uho59hnZ9cnZxcnJ3d35+goKEhIaGh4eIiIuLjIqMh4qChnuCcntpcmdpZ29wfn+NjZaWmpmak5mHkneGaXdhaWFiYm9vfX6IiIyMjYqNh4qEh4KE","UJJEj0WPRZCLkEeHSJJIkkmTk5NKk0qVlZVMlUxNTZeWl02WTU9PmZiZXphOW09wc5qamoSaUIFQUVGam5ybnI6bUY1RUlJsbp2dnZydkpxSkVJTU1RUmZqenp6dnpWdU5RSU1NUVHV2n5+fnp+dnpadWpZSWVNUVFxdl5ign6Cen52elZ1hlVJgU1RUV1eHiKCfoJ6fnZ6cnYycX4tSXlNUVFZWdneen6CfoJ6fnZ6XnXCXU29SU1NVVWpqlJSfn6Cen52enJ2ZnH6ZWH1SV1NZWnN0jIyamp2cnZucmZuTmZKTk5aWlo6WaY5OaE5PT2FijIyampqZmpmZl5mVl4mVaIhRZ09RUFpbcXGLjJmZmpqamJmXmJaXlZaTlZCTe5BUekxTTE5OXl+OjpqampmamJmWmJKWjJKHjH6HaH5RZ09RT1VVcHCQkZqampmamJmXmJWXdpRVdU9VT1BQVlZra4eImpqcnJybnJqbmJqUmH+UZH5VZFNVU1tbbm+JipqanJucmpuZmpaZjJZ/jHp+ent4e3J4a3Joa2lycoeHl5eZmJmYmJeYlZaJlHCIYnBgYmBjY2RkaWl6epCQmZmZmZmYmZeYlZeLlW+LWm9WWlZhYXFygYGOj5SUlZSVlJWVlpWWlJWOlHmOZ3ljZmRtbXl5gIGFhYqKkJCTk5STlJGTi5GCi3mCc3lydHR6eoKCh4eJiYqKi4uMjI2NjoyNioyFin6Fcn5mcmNmY25ugYGPj5KSkpGSkJGKkHqKaHldZ1xeXm5ugYGMjI+Pj42Pio2HioaH","XI9gj1+OYI6Njl+JYY9gj2GQkJBhkGKRkJFikGNjY5GRkWORY2RkkpKSZJJkZGRlZZOTk3qTZHVlZWWUlJSTlIuTZYhlZmZnZ5WUlZSUj5RljmVmZmdnlJWVlZWUlZKUZZFlZmZnZ2holpWWlZWUlZKUZZJlZmZnZ2hok5OWlpaVlpSVkpRlkmVmZmdnaGh4eZaWlpWWlJWUlIWUZYRlZmZnZ2hoaWmXlpeWlpWWlJWTlGWTZWZmZ2doaGlpjo+XlpeVlpWVlJWTlHCTZW5lZmZnZ2hog4SWlpaVlpSVk5SRk5CRkZGQkY2QYo1iY2NkZGVlh4iTk5OSk5KSkZKQkYeQYoZiY2NkZGVlZmaGh5SUlJOUk5OSk5GSkJGQkI+Qco5hcWFiYmNjZGSLjJOTk5KTkZKRkZCRjJCFjHeFYXZhYmJjY2RkZmaPkJSTlJOTkpORkpGRaZFjaGNkZGVlZmZnZ39/lZWWlZWUlJOUkpORknaRY3VjZGRlZWZmZ2eDg5aVlpWVlJWTlJKTjZJ2jXB2cHFtcWZtZmZmZ2dpaYWFl5aXlpaVlpSVk5SNk2WMZWVlZmZnZ2hoaWlwcJSUl5eXlpeVlpSVk5SQk2WPZWVlZmZnZ2hofH2SkpaVlpWVlJWTlJKTkpKQknOQY3JjZGRlZXFxf3+Gho6Ok5OTk5OSk5GSj5GEj3SEa3Rqa2x2doSEjIyOjo+Pj4+Pj4+Oj46OjY6JjX6Jan5gaWBhYWRkg4OQkJGQkI+Qj4+Nj3mNYXhgYWFiYmRlgoOQkZGRkZCRjpCMjouM","Y49mkWSOZ5COj2WJaJBmj2iQj49mj2iRkJBnkGlpaZGQkGiQaWpqkZGRaZFpampqapKRkmmRaWpqa2uSkpKSkoaSaX9qa2tra5OSk5KSj5JqjGpra2trk5OTk5OSk5GSapFqa2tra2xslJOUk5OSk5GSapFqa2tra2xskpOUk5STk5KTkZJqkWpra2trbGxtbZSUlJOUkpOSkniSanZqa2tra2xsbW2UlJSUlJOTkpORkmqRamtra2tsbG1th4mVlJSTlJOTkpORkmqRampqa2tra2xscHGUlJSTlJKTkpKRkpCRkJCPkI6PZ41naGhpaWpqe36SkZKRkZCRj5CPj4GPZ39naGhpaWpqa2t5e5OSk5KSkZKQkZCQj5COj46OZo5mZ2doaGlpaWqHipGRkZCRkJCPkI+PjY99jWd9Z2dnaGhpaWpqa2uPkJOSk5GSkZGQkZCQaI9oaWlpaWpqa2tsbG1tlJOUk5OSk5GSkZGQkWmQaWlpampqamtrbGxwcZSUlJOUkpOSkpGSjZFpjWlqampqa2tsbG1tbm5ubnR1lpaWlZaUlZOUkpONkmuMa2trbGxtbW1tbm5vb5SVlpWWlZWUlZOUkpORkmqQamtrbGxsbG1tbm6Tk5WUlZSUk5SSk5GSkZGQkWmQaWlpampra2trbW16eo6PlJOUk5OSk5GSkJF8kGl7aWpqampra3p6jo6SkpKSkpGSkJGQkI+Qjo+NjnSNZ3NnaGhpaWlpeXqRkZGRkZCRj5CPj2iPZ2hoaGhpaWpqdXaSkpKRkpGRkJGPkI2P","ZY9nkWaPaZGOj2aGapFnj2qSj5Bnj2qSkJBokGpra5KQkGmQa2trkpGRaZFra2tsbJKRkWqRa2trbGySkpKRkn2RanFrbGxtbZOSkpGSj5Fri2tsbG1tk5OTkpOSkpGSa5FrbGxtbW1tk5OTkpOSkpGSa5FrbGxtbW1tk5OTk5OSk5KSkZFrkWtsbGxsbW1ubpSTlJOTkpORkmuRa2trbGxtbW1tbm6UlJSTlJKTkpKRkmuRa2xsbGxtbW5ue3+UlJSTlJKTkZKRkWuRa2trbGxtbW1tbm6Uk5STk5KTkZKRkZCRj5CPj46PaI5paWlqamtrbG2RkZGQkZCQj5CPj3aPaHJpaWlqamtrbGxtbZKSkpGSkZGQkY+Qj4+Oj46OaI5oaGhpaWpqa2t/hJGRkZCRkJCPkI6PjY5vjWhuaGlpampra2xsbGyQkZOSk5KSkZKQkZCQapBqampra2xsbGxtbW5ulJOUk5OSk5GSkZGQkWqQampqa2tsbG1tbW1ubpSTlJOTkpORkpGRjpFqjWtra2xsbW1tbW5ub29vb3BwlpWWlZWUlZOUkpOLkmyIbG1tbW1ubm9vb29wcJWVlpWWlJWUlJOUkpORkmyRbGxsbW1ubm5ub2+UlJWUlZSUk5SSk5GSkZGQkWqQamtra2tsbG1tbm5uboyMlJSUk5SSk5KSkZJrkWtra2xsbGxtbW5ujY2Tk5OSk5KSkZKQkZCQj5COj2mOaWlpampra2xsbGySkpKRkpCRkJCPkGmPaWpqampra2xsbW2TkpOSkpGSkJGQkI6Q","QakBnS+gBJ5/owh5TKUNpQyko6gQoxClpqojqBRbX6yjrByiGF9irqyuU6seUSOOkLCtsG+tJW0kVlesrLGssXasMHQsQEKQkbGwsaqweKo8djM8O3Fyqqqxr7Gnr3qmR3k7Rj1eX5aWrq6wrbCirXqiT3lCT0JXV4KCpqaura6prZypeJtUd0ZTRlVWeHmcnaqqrKmsoqmOom6NVW5NVU1YWHFxkpOnqKuqq6aqmKZ2l1p2S1lKTU5lZoiIn5+mpqelp6CllqCClmaCU2VSWFltboaGlJWcnJ+en5iejJiCjIGEhIyMjn6NY35TY1NdXXx8l5egoKGgoZygkpyBkm6BXG5VXFVeXnFxhIWUlJycnZudlJqMlImMiYmGiX6FbH5VbEtVTFtcfn+amqSkpaCklaCFlXqFdnp1dnN1Z3NdZ1xhYXBxh4eYmaGho6GjnqGTnniSWndNWU1QUF1eb3CDg5SUnp6hoKGdoJedi5d5i2Z4W2ZZWlpiYnBwgYGSkpycn56fmZ6QmYKQc4Jtc21wcHV2d3Z3c3VzdXV+f42NmZmenZ6ZnZGZgpFugmFuX2FfZmZvb3R0enqHh5SUm5yenJ6YnI+Xgo5wgV9wWV9ZYGBwcH9/ioqRkZOQk42QjY+PkpKTipJ6iml6YmliaWl1dX9/hYWHh4mJjo6SkpKNkoaNfIV1fHJ1cXJydnZ9fYODhoeHh4eHh4eHh4iIiIWIgYV8gXd8cXdscWxvb3p7iYmTk5eXmJKXh5J6h215ZWxjZWRra3t7iYmPj5CNkIiNg4iAg3+A","QZFAj0KPQpCBkEN5R5JFkkaUk5RHk0iWlZZJlUlPUZiWl0qWS1FUmpiZTZhMTU2Nj5uam2aaTWNOUVGdnJ2bnHCbTm1PUVGOkJ6dnpydc5xPcVBSUmdon5+fnZ+cnXecUHVQUlJWV5iZoJ+gnZ+cnXmcUXhRUlJVVYGCoKCgnqCdnpudeJtRd1FSUlVVdneenqCfoJ2fnJ2UnG2UUmxSUlJVVm5vmZqgn6Cen52emp16mlV5UlVSVFRhYo6PoJ+gnp+dnpydmZyKmWSKUmNSVVVtbo2Om5ucnJybnJmbk5mJk4iLi5KSk4SSYINPX09XWH+AmZmamZqYmZeYlJeJlHCJWHBQV1BaWnJzjIyYmJmYmZeYlZeSlZCSj5CMj4SMbIRPbExPTFVWg4SZmZmYmZeYlZeNlYGNeoB5enZ5ZnZYZVheXnFyjo6YmZmYmZeYlpeUln6UVn5NVk1PT1pacXKKi5mZmpqamZqYmZaYkpaAkmaAV2ZVV1ZgYHJziYmYmJqZmpiZl5iUl4uUeItveG9zc3p6fHl8dnl2eHiEhZKTlpaWlZaUlZKUiZJwiV5wW15cZWVwcHZ3f3+OjpaWl5aXlZaUlZGUiZFziVxzVFxUXV1xcoWGkJGUlJWTlZGTkZKSkpKSjpJ/jmh/X2hfZ2d3d4WFi4uMjI6OkJCRkZGPkYqPgYp4gXJ3cnJyd3iAgYiIioqLiouKioqKiouKi4iKhIh/hHh/cHhpcGltbXx8i4uQkJGQkI+Qio98imt8YGteYF9oaX5+jI2QkJCOkIuOh4uEh4OE","XY5ejl+OX49/j19xYY9gj2GQkJBhkGKRkJFikGJjY5KRkmKRY2Rkk5KSY5JjZGSFiZSSk2SSZGVlZmaVlJSTlGSTZGVlZmaDh5WUlZOUZZNkZWVmZmholpWWlJWTlGWTZWZmZ2doaJOUlpWWlJWTlGaTZWZmZ2doaGprl5aXlZaUlZOUZZNlZmZnZ2hoaWmXlpeVlpSVlJSRlGWRZWZmZ2doaGlplZaXlpeVlpSVk5Rmk2VmZmdnaGhpaYGCl5aXlZaVlZSVk5SEk2SDZWZmZ2doaIOElpWWlZWUlJOUkZOEkYKJiZCQkHyQYntiZGRlZW5wlJOUkpORkpGRkJGIkGKIYmNjZGRlZWZnh4iUlJSTlJKTkZKQkY+Qj4+Nj4GNYYFhYmJjY2RkdniTk5OSk5GSkJGOkHmObXlsbWdsZGdlZmZnZ2hoj5CWlZaUlZOUkpOSkneSY3ZkZWVmZmdnaGiFhpaWlpWWlJWTlJKTkZJ5kWR4ZGVlZmZnZ2hohISWlZaVlZSVk5SSk46Sa41lamVmZ25ucm5ya25qbW2DhJeXl5aXlZaUlZOUkJNmj2VlZWZmZ2dpaWtreHiVlZeWl5WWlZWUlJOUj5Noj2RoZWZmZ2dpaYSFlZWWlZWUlZOUkpORkpGRkJF/kGJ+YmNjZWVsbYeHkJCRkZKRkpGRkJGPkI6Pg45wgmdwZmdncHCCgo6OkI+Qj4+Oj46OjY6NjYyNiYyBiXSAY3NgY2FjY3l6kJCQj5CPj46PjY59jWF9YGFhYmJkZHx8kZGSkZGQkY+QjY+JjIeJ","ZI9lj2WPZo9xj2ZnZ5Bmj2eRkJBnkGiRkJFnkGhpaZKQkWiQaGlpkpGSaJFoaWlyfpORkmiRaWlqamqTkpOSkmmSaWpqa2tudJSSk5KSaZJpampra2xslJOUk5OSkmmSaWpqa2tsbJKTlZOUkpOSkmmSaWpqa2tsbG1tlZSVk5SSk5KSaZJpampra2xsbW2VlJWUlJOUkpORkmmRaWpqa2tsbG1tlZWWlJWTlJOTkpJpkmlqamtrbGxtbW5ulpWVlJWTlJKTkZJxkWluaWpqa2tsbG5ulZSVk5SSk5KSkZJzkW6BgpGQkGiQZ2hoaWlqamtrk5KTkpKRkpCRkJCEkGeCZ2hoaWlqamtrdXeUk5SSk5GSkZGQkY+Qj4+Oj3GOZm9mZ2hoaWlpamqTkpKRkpCRkJCPkGePZ2hoaWlqamtrbGxsbG1ti42WlZWUlZOUkpORkmmRaWpqampra2xsbW1vcJaVlpSVk5SSk5KSkZJokWhpaWpqa2tsbG1tbm6WlZWUlZOUkpORko+RaI5pampra2xsbGxtbW5ub29wcJiXl5aWlZaUlZOUkpNqkWpra2xsbW1ubm5ub2+Wl5iWl5WWlJWTlJOTkZNpkWpra2xsbGxtbW9vlpWWlJWTlJOTkpORkpCRkJBqkGdpaGlpampra3Z2k5OTkpORkpGRkJGPkI+PdY9ndGdoaGlpampubpKSkpKSkZKQkY+Qj4+Oj46OjI50jGV0ZmdnaGhpaWpqkpGSkZGQkY+Qj49qj2ZpZ2hoaWlqamtrk5KTkZKRkZCRj5CKj4WK","ZpBnkGePaJBpkGhpaJFnkGmSkJFokGmSkZFokGlqapKRkWiRamtrkpGSaZFqa2trcZORkmmRamtra2uTkpOSkmqSamtrbGxsbJSSk5KSapJqa2tsbGxtlJOUkpOSkmqSamtrbGxtbZGUlZOUkpOSkmqSamtrbGxtbW1tlZSVk5SSk5GSapFqa2tsbG1tbW2VlJWTlJOTkpORkmqRamtrbGxtbW5ulZWWlJWTlJKTkpJqkmpra2xsbW1ubm5ulpSVlJSTlJKTkZJpkWlqamtrbGxtbW5ulZSVk5SSk5GSkZFpkWlxc5GQkWmQaWpqa2tra2xslJOUkpORkpGRkJF5kGh1aWpqa2tsbGxsbW2Vk5SSk5KSkZKQkZCQj5COj2eOZ2hoaWlqamtrbGyTkpORkpCRkJCPkGiPaGlpampra2xsbW1tbW5ufoSWlZaUlZOUkpORkmqRamtra2xsbG1tbm5vb5aVlpSVk5SSk5KSkZJpkWlqamtrbGxtbW5ubm6WlZWUlZOUkpORkpCRaY9qa2tsbG1tbW1ubm9vcHBwcJiWl5aWlZaUlZOUkpNrkmtsbG1tbm5vb29vcHCXl5iWl5WWlJWTlJOTkpNqkmtsbG1tbW1ubm9vlpWWlJWUlJOUkpORkpGRkJFokGhpaWpqa2tsbG1tlJOUkpOSkpGSkJGQkI+QZ49naGhpaWpqa2tsbJOTk5KTkZKRkZCRj5CPj46PjY5mjWZnZ2hoaWlqamtrk5KTkZKQkZCQj5Bnj2hpaWlqampra2xslJOUkpORkpGRkJGJkHuI"]}, $ = id => document.getElementById(id), still = matchMedia('(prefers-reduced-motion:reduce)');
+const wellen = DATA.peaks.map(s => Uint8Array.from(atob(s), c => c.charCodeAt(0)));
+let drive = 3, art = 1, puls = 0;
+
+// ---- knob: 0 to 10 over 270 degrees, like in the plugin
+const punkt = (v, r) => { const a = (v * 27 - 135) * Math.PI / 180; return [Math.sin(a) * r, -Math.cos(a) * r]; };
+const bogen = (v, r) => { const [a, b] = punkt(0, r), [c, d] = punkt(v, r); return `M${a} ${b}A${r} ${r} 0 ${v * 27 > 180 ? 1 : 0} 1 ${c} ${d}`; };
+$('bahn').setAttribute('d', bogen(10, 247));
+$('skala').innerHTML = Array.from({ length: 51 }, (_, k) => { const v = k / 5, g = k % 5 === 0, [a, b] = punkt(v, 253), [c, d] = punkt(v, g ? 272 : 262); return `<path d="M${a} ${b}L${c} ${d}" stroke="${g ? '#c9cdd1' : '#565b5f'}" stroke-width="${g ? 3 : 2}"/>`; }).join('')
+ + Array.from({ length: 11 }, (_, v) => { const [x, y] = punkt(v, 298); return `<text class="zahl" x="${x}" y="${y}">${v}</text>`; }).join('');
+const zahlen = [...document.querySelectorAll('.zahl')];
+
+function mischung() { const x = drive / 2.5, a = Math.min(3, Math.floor(x)); return [a, x - a]; }
+function zeichne() {
+ for (const id of ['bogen', 'schein']) $(id).setAttribute('d', drive > .02 ? bogen(drive, 247) : '');
+ $('schein').style.opacity = .35 + drive * .06;
+ $('zeiger').setAttribute('transform', `rotate(${drive * 27 - 135})`);
+ zahlen.forEach((z, k) => z.classList.toggle('an', k <= drive + .01));
+ $('regler').setAttribute('aria-valuenow', drive.toFixed(1));
+ reisse(); male();
+}
+function reisse() {
+ const w = drive / 10, s = w * w * innerWidth * .05 * (1 + puls * .8);
+ $('riss').setAttribute('scale', s.toFixed(1));
+ $('name').style.color = `rgb(${243 + 12 * w},${244 - 158 * w * w},${245 - 212 * w * w})`;
+}
+const c = $('welle'), g = c.getContext('2d');
+function male(kopf = -1) {
+ const q = Math.min(2, devicePixelRatio || 1), w = c.clientWidth * q, h = c.clientHeight * q;
+ if (c.width !== Math.round(w) || c.height !== Math.round(h)) { c.width = Math.round(w); c.height = Math.round(h); }
+ const [k, t] = mischung(), a = wellen[art * 5 + k], b = wellen[art * 5 + k + 1], n = a.length / 2, mitte = h / 2, rand = 14 * q;
+ let gross = 1; for (let i = 0; i < a.length; ++i) gross = Math.max(gross, Math.abs(a[i] * (1 - t) + b[i] * t - 128));
+ const hub = h * .4 / gross;   // always full height: the shape matters here, AUTO keeps the level down
+ const wert = i => (a[i] * (1 - t) + b[i] * t - 128) * hub, x = i => rand + (w - 2 * rand) * i / (n - 1);
+ g.clearRect(0, 0, w, h); g.beginPath();
+ for (let i = 0; i < n; ++i) g.lineTo(x(i), mitte - Math.max(wert(2 * i + 1), q * .6));
+ for (let i = n - 1; i >= 0; --i) g.lineTo(x(i), mitte - Math.min(wert(2 * i), -q * .6));
+ g.closePath();
+ const f = drive / 10; g.fillStyle = `rgb(255,${200 - 125 * f},${165 - 134 * f})`; g.shadowColor = '#ff4a1f'; g.shadowBlur = 18 * q * f; g.fill(); g.shadowBlur = 0;
+ if (kopf >= 0) { g.fillStyle = '#fff'; g.fillRect(x(kopf * (n - 1)) - q, 8 * q, 2 * q, h - 16 * q); }
+}
+
+function setze(v) { drive = Math.min(10, Math.max(0, v)); zeichne(); pegel(); }
+const regler = $('regler');
+let zug = null;
+regler.addEventListener('pointerdown', e => { zug = { x: e.clientX, y: e.clientY }; regler.setPointerCapture(e.pointerId); });
+regler.addEventListener('pointermove', e => { if (!zug) return; setze(drive + (e.clientX - zug.x + zug.y - e.clientY) / (e.shiftKey ? 240 : 26)); zug = { x: e.clientX, y: e.clientY }; });
+for (const n of ['pointerup', 'pointercancel']) regler.addEventListener(n, () => zug = null);
+regler.addEventListener('dblclick', () => setze(3));
+regler.addEventListener('keydown', e => {
+ const s = { ArrowUp: .5, ArrowRight: .5, ArrowDown: -.5, ArrowLeft: -.5, PageUp: 2, PageDown: -2 }[e.key];
+ if (s) setze(drive + s); else if (e.key === 'Home') setze(0); else if (e.key === 'End') setze(10); else return;
+ e.preventDefault();
+});
+
+// ---- sound: the five drive levels of one character run in step, the knob blends between neighbours
+let ton, summe, start = 0, spielt = false, gruppe = null, hats, wunsch = 0;
+const lager = {};
+const hole = name => lager[name] ??= fetch(`material/${name}.flac`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => ton.decodeAudioData(b)).catch(e => { delete lager[name]; throw e; });
+function pegel() {
+ if (!gruppe) return;
+ const [a, t] = mischung();
+ gruppe.pegel.forEach((p, k) => p.gain.setTargetAtTime(k === a ? 1 - t : k === a + 1 ? t : 0, ton.currentTime, .015));
+}
+function schleife(puffer, ziel, wann) { const q = ton.createBufferSource(); q.buffer = puffer; q.loop = true; q.connect(ziel); q.start(wann, Math.max(0, wann - start) % puffer.duration); return q; }
+async function nimm(neu) {
+ const nr = ++wunsch;
+ const puffer = await Promise.all([0, 1, 2, 3, 4].map(k => hole('aentp'[neu] + k)));
+ if (nr !== wunsch || !spielt) return;
+ const wann = ton.currentTime + .03, alt = gruppe, aus = ton.createGain();
+ aus.gain.setValueAtTime(0, wann); aus.gain.linearRampToValueAtTime(1, wann + .02); aus.connect(summe);
+ gruppe = { aus, pegel: puffer.map(() => { const p = ton.createGain(); p.gain.value = 0; p.connect(aus); return p; }) };
+ const [a, t] = mischung(); gruppe.pegel[a].gain.value = 1 - t; gruppe.pegel[a + 1].gain.value = t;
+ gruppe.quellen = puffer.map((p, k) => schleife(p, gruppe.pegel[k], wann));
+ if (alt) { alt.aus.gain.setValueAtTime(1, wann); alt.aus.gain.linearRampToValueAtTime(0, wann + .02); alt.quellen.forEach(q => q.stop(wann + .05)); }
+}
+function anzeige() { $('spiel').setAttribute('aria-pressed', spielt); $('wort').textContent = spielt ? 'Stopp' : 'Anhören'; $('zeichen').setAttribute('d', spielt ? 'M3 3h14v14H3z' : 'M4 2l14 8-14 8z'); }
+function stopp() {
+ spielt = false; ++wunsch; anzeige();
+ if (summe) { summe.gain.setTargetAtTime(0, ton.currentTime, .015); const alt = [...(gruppe?.quellen ?? []), hats].filter(Boolean); alt.forEach(q => q.stop(ton.currentTime + .12)); }
+ gruppe = hats = null; puls = 0; reisse(); male();
+}
+$('spiel').addEventListener('click', async () => {
+ if (spielt) return stopp();
+ spielt = true; anzeige();
+ try {
+  ton ??= new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 44100 });
+  await ton.resume();
+  const [trocken] = await Promise.all([hole('hats'), ...[0, 1, 2, 3, 4].map(k => hole('aentp'[art] + k))]);
+  if (!spielt || hats) return;
+  summe = ton.createGain(); summe.gain.value = .5; summe.connect(ton.destination);   // quiet first
+  start = ton.currentTime + .03; hats = schleife(trocken, summe, start); await nimm(art); requestAnimationFrame(lauf);
+ } catch { stopp(); $('hinweis').textContent = 'Der Ton lässt sich gerade nicht laden. Bitte noch einmal versuchen.'; }
+});
+document.querySelectorAll('[data-art]').forEach(b => b.addEventListener('click', () => {
+ art = +b.dataset.art; document.querySelectorAll('[data-art]').forEach(x => x.setAttribute('aria-pressed', x === b)); male();
+ if (spielt) nimm(art).catch(stopp);
+}));
+document.addEventListener('visibilitychange', () => { if (document.hidden && spielt) stopp(); });
+function lauf() {
+ if (!spielt) return;
+ const schlag = Math.max(0, ton.currentTime - start) / .4 % 1;
+ male(schlag);
+ if (!still.matches) { puls = Math.exp(-schlag * 6); reisse(); }
+ requestAnimationFrame(lauf);
+}
+new ResizeObserver(() => { reisse(); male(); }).observe(c);
+zeichne();
+</script>
+</body>
+</html>
